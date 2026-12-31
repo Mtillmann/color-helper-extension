@@ -99,7 +99,7 @@ function template() {
         <tr class="underline">
           <td class="shade-cell">
             <small>Color Shade</small>
-            <h2><strong class="shade-name"></strong></h2>
+            <h2><strong class="shade-name" dir="auto"></strong></h2>
 
             <small class="opacity-75 alt-shade">
               <span class="alt-shade-name"></span>
@@ -351,7 +351,7 @@ async function showAnalysis(crops) {
     }
 
     tooltip.querySelector('.alt-shade-name').textContent = altShade;
-    tooltip.querySelector('.shade-name').textContent = shade;
+    tooltip.querySelector('.shade-name').textContent = ShadeTranslations.translate(shade, settings.shadeLanguage);
     const colorName = tooltip.querySelector('.color-name');
     colorName.textContent = color.colors[0].alias[0];
     colorName.title = color.colors[0].alias[0];

@@ -43,6 +43,7 @@ const STATE = {
     useCompatMode: false,
 
     showShadePrefix: true,
+    shadeLanguage: 'en',
 
     highlightOptionsDisabled: false,
 
@@ -126,7 +127,28 @@ function renderPopupButtons() {
     }
 }
 
+const browserLanguage = ShadeTranslations.matchLanguage(chrome.i18n.getUILanguage());
+
+function renderShadeLanguages() {
+    const select = document.querySelector('#shadeLanguageSelect');
+    ShadeTranslations.languages
+        .map(language => [ShadeTranslations.languageName(language), language])
+        .sort(([a], [b]) => a.localeCompare(b))
+        .forEach(([name, language]) => select.add(new Option(name, language)));
+
+    const button = document.querySelector('#useBrowserLanguage');
+    if (browserLanguage) {
+        button.textContent = `Use browser language: ${ShadeTranslations.languageName(browserLanguage)}`;
+    }
+    button.addEventListener('click', () => {
+        STATE.shadeLanguage = browserLanguage;
+        apply();
+    });
+}
+
 function apply() {
+    document.querySelector('#useBrowserLanguage').classList.toggle('d-none', !browserLanguage || STATE.shadeLanguage === browserLanguage);
+
     STATE.maxPixelsFormatted = STATE.maxPixels.toLocaleString();
     STATE.highlightOptionsDisabled = !STATE.highlightColorShade;
     STATE.unmatchedOpacityFormatted = STATE.unmatchedOpacity + '%';
@@ -207,6 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     CONTEXTMENUITEMS = settings.CONTEXTMENUITEMS;
 
     renderPopupButtons();
+    renderShadeLanguages();
 
     document.addEventListener('click', e => {
 

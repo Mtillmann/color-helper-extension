@@ -18,6 +18,7 @@ const defaults = {
   logTimings: false,
   useCompatMode: false,
   showShadePrefix: true,
+  shadeLanguage: 'en',
   showMatchQuality: false,
   showAlternativeShade: false,
   showContextMenu: true,
@@ -130,6 +131,7 @@ function inject(tab, options = { type: 'colors', action: 'selection' }) {
         'content/floating-ui.core-1.6.0.umd.js',
         'content/floating-ui.dom-1.6.3.umd.js',
         'content/Analyzer.js',
+        'assets/shadeTranslations.js',
         'content/index.js',
         'node_modules/@mtillmann/colors/dist/umd/colors.js',
       ], target: { tabId: tab.id }

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Color Helper</title>
   <link href="/options/bootstrap@5.3.2.css" rel="stylesheet" type="text/css" media="all" />
+  <script src="/assets/shadeTranslations.js"></script>
   <script src="/options/options.js" type="module"></script>
   <style>
     @media screen and (min-width: 1111px) {
@@ -174,6 +175,14 @@
             id="analyzerBackgroundColorInput" data-bind-property="analyzerBackground">
           <span class="font-monospace d-flex align-items-center" data-content-property="analyzerBackground"></span>
         </div>
+
+        <label for="shadeLanguageSelect" class="mt-3 form-label mb-1">Color Shade Language</label>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select class="form-select w-auto" id="shadeLanguageSelect" data-bind-property="shadeLanguage"></select>
+          <button type="button" class="btn btn-link d-none" id="useBrowserLanguage"></button>
+        </div>
+        <div class="form-text">Only the names are translated. The boundaries between shades are still based on English, so
+          YMMV.</div>
 
         <div class="form-check mt-3">
           <input class="form-check-input" type="checkbox" id="showMatchQualityCheckbox" data-bind-property="showMatchQuality">
