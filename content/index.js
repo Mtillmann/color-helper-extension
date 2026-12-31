@@ -221,6 +221,10 @@ async function showAnalysis(crops) {
 
   const overlay = document.getElementById('colorHelperBrowserExtensionInspectionOverlay');
 
+  reportAnalysisHovered(true);
+  overlay.addEventListener('mouseenter', () => reportAnalysisHovered(true));
+  overlay.addEventListener('mouseleave', () => reportAnalysisHovered(false));
+
   const target = overlay.querySelector('.target');
 
   if (settings.useCompatMode) {
@@ -494,7 +498,20 @@ function resetOverlayNode() {
 }
 
 function removeAnalyzer() {
-  document.getElementById('colorHelperBrowserExtensionInspectionOverlay')?.remove();
+  const overlay = document.getElementById('colorHelperBrowserExtensionInspectionOverlay');
+  if (overlay) {
+    overlay.remove();
+    reportAnalysisHovered(false);
+  }
+}
+
+// lets the background hide the analyze options in the context menu, which is shared by all tabs.
+// It has to be up to date before the right click, hence the hover instead of the contextmenu event
+function reportAnalysisHovered(hovered) {
+  // no id: the extension was reloaded, this is a leftover content script
+  if (chrome.runtime?.id) {
+    chrome.runtime.sendMessage({ message: 'analysis-hovered', hovered }).catch(() => { });
+  }
 }
 
 function captureFullScreen() {
@@ -592,6 +609,14 @@ async function initialize() {
   });
 
   selectionOverlay.addEventListener('mouseup', captureSelection);
+
+  // switching tabs, navigating or closing the tab
+  document.addEventListener('visibilitychange', () => {
+    if (document.getElementById('colorHelperBrowserExtensionInspectionOverlay')) {
+      reportAnalysisHovered(document.visibilityState === 'visible');
+    }
+  });
+  window.addEventListener('pagehide', removeAnalyzer);
 
   selectionOverlay.addEventListener('mousemove', (e) => {
     if (ANALYZE_OPTIONS.action === 'dom') {

@@ -173,6 +173,10 @@ chrome.runtime.onMessage.addListener((req, sender, res) => {
     });
   }
 
+  if (req.message === 'analysis-hovered') {
+    showAnalysisMenuItems(!req.hovered);
+  }
+
   if (req.message === 'check-permission') {
     res({
       message: 'permission-state',
@@ -219,6 +223,16 @@ function updateContextMenu() {
 }
 
 chrome.runtime.onInstalled.addListener(updateContextMenu);
+
+// while an analysis is open only the settings remain in the context menu
+function showAnalysisMenuItems(visible) {
+  for (const { id } of CONTEXTMENUITEMS) {
+    if (id !== 'che_settings') {
+      // fails when the context menu is disabled, which is fine
+      chrome.contextMenus.update(id, { visible }, () => void chrome.runtime.lastError);
+    }
+  }
+}
 
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.language || changes.showContextMenu) {
