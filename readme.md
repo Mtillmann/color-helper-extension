@@ -2,7 +2,7 @@
 
 Install: [Chrome, Edge*, Opera*, Brave, Vivaldi and other Chromium-based Browser](https://chromewebstore.google.com/detail/color-helper/lppofdjcegodcddmccmnicgfmblkdpbj) | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/color-helper/)
 
-![Color Helper Extension](./icons/128x128.png)
+![What color is this? Color Helper names the color under the cursor and highlights all matching spots](./visuals/promo-marquee-1400x560.png)
 
 Assistive browser extension for people with color vision deficiency that can screenshot the current viewport or a selected area and lets you inspect the shades and approximate color names of the pixels.
 
