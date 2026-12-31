@@ -26,6 +26,9 @@ const defaults = {
   showMatchQuality: false,
   showAlternativeShade: false,
   showContextMenu: true,
+  // 'menu' or the action to start directly: selection, dom, viewport
+  contextMenuAction: 'menu',
+  iconAction: 'menu',
   popupGroups: [
     {
       name: "Colors & Shades",
@@ -150,11 +153,23 @@ function inject(tab, options = { type: 'colors', action: 'selection' }) {
   }, 100)
 }
 
-chrome.action.onClicked.addListener((tab) => {
+// without a popup the click on the icon triggers action.onClicked
+async function updateIconAction() {
+  const { iconAction } = await chrome.storage.sync.get({ iconAction: defaults.iconAction });
+  await chrome.action.setPopup({ popup: iconAction === 'menu' ? 'popup/index.html' : '' });
+}
+
+// the popup is reset when the browser or the extension restarts
+chrome.runtime.onStartup.addListener(updateIconAction);
+updateIconAction();
+
+chrome.action.onClicked.addListener(async (tab) => {
   if ('geckoProfiler' in chrome) {
     browser.permissions.request({ origins: ['<all_urls>'] })
   }
-  inject(tab)
+
+  const { iconAction } = await chrome.storage.sync.get({ iconAction: defaults.iconAction });
+  inject(tab, { type: 'colors', action: iconAction === 'menu' ? 'selection' : iconAction })
 })
 
 chrome.commands.onCommand.addListener((command) => {
@@ -201,16 +216,24 @@ chrome.runtime.onMessage.addListener((req, sender, res) => {
 
 
 
+const SINGLE_CONTEXTMENUITEMS = {
+  selection: 'che_analyze_selection',
+  dom: 'che_analyze_dom_element',
+  viewport: 'che_analyze_viewport'
+};
+
 async function buildContextMenu() {
-  const { language, showContextMenu } = await chrome.storage.sync.get({
+  const { language, showContextMenu, contextMenuAction } = await chrome.storage.sync.get({
     language: defaults.language,
-    showContextMenu: defaults.showContextMenu
+    showContextMenu: defaults.showContextMenu,
+    contextMenuAction: defaults.contextMenuAction
   });
   await I18n.load(language);
   await chrome.contextMenus.removeAll();
 
   if (showContextMenu) {
-    for (const item of CONTEXTMENUITEMS) {
+    const items = CONTEXTMENUITEMS.filter(({ id }) => contextMenuAction === 'menu' || id === SINGLE_CONTEXTMENUITEMS[contextMenuAction]);
+    for (const item of items) {
       chrome.contextMenus.create(item.title ? { ...item, title: I18n.t(item.title) } : item);
     }
   }
@@ -235,7 +258,10 @@ function showAnalysisMenuItems(visible) {
 }
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes.language || changes.showContextMenu) {
+  if (changes.iconAction) {
+    updateIconAction();
+  }
+  if (changes.language || changes.showContextMenu || changes.contextMenuAction) {
     updateContextMenu();
   }
 });

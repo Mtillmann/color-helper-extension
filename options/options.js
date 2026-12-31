@@ -44,6 +44,12 @@ const STATE = {
     showShadePrefix: true,
     language: 'en',
 
+    showContextMenu: true,
+    contextMenuAction: 'menu',
+    iconAction: 'menu',
+    iconOpensMenu: true,
+    iconStartsDirectly: false,
+
     highlightOptionsDisabled: false,
 
     pauseOnClick: true,
@@ -57,7 +63,7 @@ const STATE = {
 
 function renderPopupButtons() {
 
-    const target = document.querySelector('[data-tab="popup"]');
+    const target = document.querySelector('#popupButtons');
     target.innerHTML = '';
 
     for (let i = 0; i < STATE.popupGroups.length; i++) {
@@ -152,6 +158,9 @@ async function translate() {
     }
 
     I18n.applyTo(document);
+    document.querySelectorAll('[data-direct-action]').forEach(el => {
+        el.textContent = I18n.t('actionDirect', { action: I18n.t(el.dataset.directAction) });
+    });
     if (browserLanguage) {
         document.querySelector('#useBrowserLanguage').textContent = I18n.t('useBrowserLanguage', {
             language: ShadeTranslations.languageName(browserLanguage)
@@ -200,6 +209,9 @@ function apply() {
     STATE.disableOutlineColor = !STATE.outlineMatched || STATE.highlightOptionsDisabled;
     STATE.disableUnmatchedOpacity = !STATE.reduceUnmatchedOpacity || STATE.highlightOptionsDisabled;
     STATE.disableUnmatchedSaturation = !STATE.desaturateUnmatched || STATE.highlightOptionsDisabled;
+
+    STATE.iconOpensMenu = STATE.iconAction === 'menu';
+    STATE.iconStartsDirectly = !STATE.iconOpensMenu;
 
     STATE.showCustomAnalyzerBackgroundPicker = STATE.analyzerBackgroundMode === 'custom';
 

@@ -298,6 +298,16 @@
             Add Analyze Options to Context Menu
           </label>
         </div>
+
+        <div class="mt-3" data-show-for-property="showContextMenu">
+          <label for="contextMenuActionSelect" class="form-label mb-1" data-i18n="contextMenuAction">Right-clicking a page</label>
+          <select class="form-select w-auto" id="contextMenuActionSelect" data-bind-property="contextMenuAction">
+            <option value="menu" data-i18n="actionMenu">Opens a menu with all options</option>
+            <option value="selection" data-direct-action="analyzeSelection">Analyze Selection</option>
+            <option value="dom" data-direct-action="analyzeDomElement">Analyze DOM Element</option>
+            <option value="viewport" data-direct-action="analyzeViewport">Analyze Viewport</option>
+          </select>
+        </div>
       </div>
 
       <div class="col-8 col-xl-10 narrow d-none" data-tab="reset">
@@ -343,10 +353,15 @@
 
 
       <div class="col-8 col-xl-10 narrow d-none" data-tab="popup">
-       
-
-
-
+        <label for="iconActionSelect" class="form-label mb-1" data-i18n="iconAction">Clicking the extension icon</label>
+        <select class="form-select w-auto mb-3" id="iconActionSelect" data-bind-property="iconAction">
+          <option value="menu" data-i18n="actionMenu">Opens a menu with all options</option>
+          <option value="selection" data-direct-action="analyzeSelection">Analyze Selection</option>
+          <option value="dom" data-direct-action="analyzeDomElement">Analyze DOM Element</option>
+          <option value="viewport" data-direct-action="analyzeViewport">Analyze Viewport</option>
+        </select>
+        <p class="small text-muted" data-show-for-property="iconStartsDirectly" data-i18n="iconActionHint"></p>
+        <div id="popupButtons" data-show-for-property="iconOpensMenu"></div>
       </div>
 
     </div>
