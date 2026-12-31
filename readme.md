@@ -1,6 +1,9 @@
 # Color Helper Extension
 
-Install: [Chrome, Edge*, Opera*, Brave, Vivaldi and other Chromium-based Browser](https://chromewebstore.google.com/detail/color-helper/lppofdjcegodcddmccmnicgfmblkdpbj) | [Firefox](https://addons.mozilla.org/en-US/firefox/addon/color-helper/)
+**Install**
+
+- Chromium: [Chrome, Edge*, Opera*, Brave, Vivaldi and other Chromium-based browsers](https://chromewebstore.google.com/detail/color-helper/lppofdjcegodcddmccmnicgfmblkdpbj)
+- Firefox: [Firefox, Waterfox, LibreWolf, Zen and other Firefox-based browsers](https://addons.mozilla.org/en-US/firefox/addon/color-helper/)
 
 ![What color is this? Color Helper names the color under the cursor and highlights all matching spots](./visuals/promo-marquee-1400x560.png)
 
