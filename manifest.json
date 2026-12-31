@@ -2,8 +2,9 @@
   "update_url": "https://clients2.google.com/service/update2/crx",
   "manifest_version": 3,
   "name": "color helper",
-  "version": "1.0.0",
-  "description": "Assistive extension for people with color vision deficiency",
+  "version": "1.0.1",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "homepage_url": "https://github.com/Mtillmann/color-helper-extension",
   "icons": {
     "16": "/icons/16x16.png",

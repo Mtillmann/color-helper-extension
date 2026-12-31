@@ -62,5 +62,8 @@ Restart the browser afterwards. To undo all overrides of the app, run `flatpak o
 
 ## Translations
 
+- Store description: `_locales/<language>/messages.json`. Only languages
+  [supported by Chrome](https://developer.chrome.com/docs/extensions/reference/api/i18n#locales), hence no Icelandic and
+  Urdu. Everything else uses the own files below, so the language can be selected in the settings
 - Interface: `assets/locales/<language>.json`, missing texts fall back to English
 - Color shades: `assets/shadeTranslations.js`, which also defines the available languages

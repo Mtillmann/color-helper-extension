@@ -49,6 +49,10 @@ Firefox: Navigate to `about:addons` and find the extension in the list, then cli
 
 ## Changelog
 
+### 1.0.1
+
+- translated the description of the extension for the browser and the extension stores
+
 ### 1.0.0
 
 - recognizes about five times as many colors: 5,387 instead of 1,124, thanks to the extended dataset of [@mtillmann/colors](https://github.com/Mtillmann/colors) 0.2.1
