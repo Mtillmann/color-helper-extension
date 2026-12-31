@@ -262,12 +262,12 @@ async function showAnalysis(crops) {
       return;
     }
 
-    const fullSizeX = e.layerX * window.devicePixelRatio;
-    const fullSizeY = e.layerY * window.devicePixelRatio;
+    const fullSizeX = Math.min(Math.floor(e.layerX * window.devicePixelRatio), crops.full.width - 1);
+    const fullSizeY = Math.min(Math.floor(e.layerY * window.devicePixelRatio), crops.full.height - 1);
 
     const scaleFactor = crops.scaled.width / crops.full.width;
-    const scaledX = Math.round(fullSizeX * scaleFactor);
-    const scaledY = Math.round(fullSizeY * scaleFactor);
+    const scaledX = Math.min(Math.floor(fullSizeX * scaleFactor), crops.scaled.width - 1);
+    const scaledY = Math.min(Math.floor(fullSizeY * scaleFactor), crops.scaled.height - 1);
 
     const pixel = fullContext.getImageData(fullSizeX, fullSizeY, 1, 1).data;
     const scaledPixel = scaledContext.getImageData(scaledX, scaledY, 1, 1).data;
@@ -357,8 +357,8 @@ async function showAnalysis(crops) {
     colorName.title = color.colors[0].alias[0];
     tooltip.querySelector('.quality').textContent = matchQuality;
     tooltip.querySelector('.delta-e').textContent = deltaE.toFixed(2);
-    tooltip.querySelector('.color-rgb').textContent = scaledPixel.slice(0, 3).join(',');
-    tooltip.querySelector('.color-hex').textContent = rgbToHex(...scaledPixel.slice(0, 3));
+    tooltip.querySelector('.color-rgb').textContent = pixel.slice(0, 3).join(',');
+    tooltip.querySelector('.color-hex').textContent = rgbToHex(...pixel.slice(0, 3));
 
   });
 
