@@ -352,7 +352,9 @@ async function showAnalysis(crops) {
 
     tooltip.querySelector('.alt-shade-name').textContent = altShade;
     tooltip.querySelector('.shade-name').textContent = shade;
-    tooltip.querySelector('.color-name').textContent = color.colors[0].alias[0];
+    const colorName = tooltip.querySelector('.color-name');
+    colorName.textContent = color.colors[0].alias[0];
+    colorName.title = color.colors[0].alias[0];
     tooltip.querySelector('.quality').textContent = matchQuality;
     tooltip.querySelector('.delta-e').textContent = deltaE.toFixed(2);
     tooltip.querySelector('.color-rgb').textContent = scaledPixel.slice(0, 3).join(',');
