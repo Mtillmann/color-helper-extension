@@ -24,6 +24,8 @@ const $FloatingUIDOM = window?.FloatingUIDOM ?? globalThis?.FloatingUIDOM;
 const copyIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAA7DAAAOwwHHb6hkAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAIFJREFUSIntlWEKgCAMRp9dIzpQHcST7x7rT0EMyY2av/xABJ174xvMoqpkaknN7gAcgADqWALsNkHpWCTAGihYgC0CuC+LI3kzdngPbj/TAL9rAiZgAvoAuXbPNH3GuwG19eilmGoP7TSNTE+Xhvcg4rlr8lpAxHOXej/aZ6X34AQO5Tvj/Jzy8QAAAABJRU5ErkJggg==';
 
 //const lookup = new Lookup();
+const MIN_PIXELS = 20000;
+
 let shadeLookup;
 let colorLookup;
 
@@ -450,14 +452,19 @@ async function getSelectedPixels() {
   const rawImage = new Image();
   await new Promise(r => rawImage.onload = r, rawImage.setAttribute('src', screenshot.image));
 
-  const pixelsToProcess = parseInt(settings.maxPixels);
+  // maxPixels applies to the whole viewport, selections get their proportional share.
+  // Small selections keep a minimum so they don't get too coarse
+  const maxPixels = parseInt(settings.maxPixels);
+  const viewportPixels = window.innerWidth * window.innerHeight * window.devicePixelRatio ** 2;
+  const share = Math.min(1, (width * height) / viewportPixels);
+  const pixelsToProcess = Math.max(maxPixels * share, Math.min(maxPixels, MIN_PIXELS));
 
   let scaledWidth = width;
   let scaledHeight = height;
 
   if (width * height > pixelsToProcess) {
-    scaledWidth = Math.round(Math.sqrt((pixelsToProcess * width) / height));
-    scaledHeight = Math.round(Math.sqrt((pixelsToProcess * height) / width));
+    scaledWidth = Math.max(1, Math.round(Math.sqrt((pixelsToProcess * width) / height)));
+    scaledHeight = Math.max(1, Math.round(Math.sqrt((pixelsToProcess * height) / width)));
   }
 
   canvasToProcess.setAttribute('width', scaledWidth);

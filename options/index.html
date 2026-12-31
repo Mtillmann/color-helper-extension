@@ -211,19 +211,15 @@
 
       <div class="col-8 col-xl-10 narrow d-none" data-tab="processing">
 
-        <label for="maxPixelRange" class="d-flex justify-content-between"><span>Max Pixels to Process</span> <strong
-            class="" data-content-property="maxPixelsFormatted"></strong></label>
-        <input type="range" class="form-range mb-3" min="100" max="1000000" data-type-hint="int"
+        <label for="maxPixelRange" class="d-flex justify-content-between"><span>Analysis Resolution</span> <strong
+            data-content-property="resolutionPercentFormatted"></strong></label>
+        <input type="range" class="form-range" min="10000" max="1000000" step="10000" data-type-hint="int"
           data-bind-property="maxPixels" id="maxPixelRange">
+        <p class="small text-muted" data-content-property="resolutionDetails"></p>
 
-
-        <p>Max number of pixels to process. A higher numbers means it takes longer time to process the selection.</p>
-        <p>When the product of your selection's dimensions (width &times; height) exceeds the configured value,
-          the selection will be internally scaled down to have a product of <i
-            data-content-property="maxPixelsFormatted"></i>
-          pixels.
-        </p>
-        <p class="small text-muted">Default: 100,000</p>
+        <p>How much of the actual resolution is analyzed. Higher values are more precise but take longer.</p>
+        <p>Smaller selections are analyzed at the same percentage, so they are faster. Very small selections are analyzed
+          more precisely.</p>
 
         <div class="form-check mt-3">
           <input class="form-check-input" type="checkbox" id="useCompatModeCheckbox" data-bind-property="useCompatMode">

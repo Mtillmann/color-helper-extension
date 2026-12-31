@@ -11,7 +11,8 @@ let currentTab = null;
 const STATE = {
 
     maxPixels: 100000,
-    maxPixelsFormatted: '',
+    resolutionPercentFormatted: '',
+    resolutionDetails: '',
 
     highlightColorShade: true,
 
@@ -146,10 +147,32 @@ function renderShadeLanguages() {
     });
 }
 
+function updateResolution() {
+    // firefox embeds the settings page, so its own size is not the viewport size there
+    const embedded = chrome.runtime.getURL('').startsWith('moz-');
+    const ratio = window.devicePixelRatio;
+    const cssWidth = embedded ? screen.width : window.innerWidth;
+    const cssHeight = embedded ? screen.height : window.innerHeight;
+    const width = Math.round(cssWidth * ratio);
+    const height = Math.round(cssHeight * ratio);
+    const total = width * height;
+    const pixels = Math.min(STATE.maxPixels, total);
+
+    STATE.resolutionPercentFormatted = (pixels / total).toLocaleString('en', { style: 'percent', maximumSignificantDigits: 2 });
+    STATE.resolutionDetails = `${pixels.toLocaleString('en')} of ${total.toLocaleString('en')} pixels `
+        + `(${embedded ? 'screen' : 'viewport'} ${cssWidth} × ${cssHeight} @ ${Math.round(ratio * 100)}% = ${width} × ${height})`;
+}
+
+function renderContent() {
+    document.querySelectorAll('[data-content-property]').forEach(el => {
+        el.textContent = STATE[el.dataset.contentProperty];
+    });
+}
+
 function apply() {
     document.querySelector('#useBrowserLanguage').classList.toggle('d-none', !browserLanguage || STATE.shadeLanguage === browserLanguage);
 
-    STATE.maxPixelsFormatted = STATE.maxPixels.toLocaleString();
+    updateResolution();
     STATE.highlightOptionsDisabled = !STATE.highlightColorShade;
     STATE.unmatchedOpacityFormatted = STATE.unmatchedOpacity + '%';
     STATE.unmatchedSaturationFormatted = STATE.unmatchedSaturation + '%';
@@ -175,9 +198,7 @@ function apply() {
         }
     });
 
-    document.querySelectorAll('[data-content-property]').forEach(el => {
-        el.textContent = STATE[el.dataset.contentProperty];
-    });
+    renderContent();
 
     document.querySelectorAll('[data-disable-for-property]').forEach(el => {
         el.disabled = STATE[el.dataset.disableForProperty];
@@ -306,6 +327,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         apply();
     })
+
+    window.addEventListener('resize', () => {
+        updateResolution();
+        renderContent();
+    });
 
     if (!currentTab) {
         changeTab(document.querySelector('#verticalTabs a[data-target]').dataset.target);
