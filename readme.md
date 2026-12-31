@@ -46,6 +46,21 @@ Firefox: Navigate to `about:addons` and find the extension in the list, then cli
 
 ## Changelog
 
+### 1.0.0
+
+- recognizes about five times as many colors: 5,387 instead of 1,124, thanks to the extended dataset of [@mtillmann/colors](https://github.com/Mtillmann/colors) 0.2.1
+- interface and color shades are available in 46 languages, the browser language is used by default ([#5](https://github.com/Mtillmann/color-helper-extension/issues/5), thanks @pawelel for the initial work in [#7](https://github.com/Mtillmann/color-helper-extension/pull/7)). Color names and heuristic shades remain English
+- new look for the info box and the popup, the color shade is now more prominent than the color name
+- 1-click mode: the extension icon and the context menu can directly start a selection, DOM element or viewport analysis
+- about 2 to 6 times faster analysis, with a progress bar and without freezing the page
+- the analysis resolution is shown as percentage of the actual resolution, smaller selections are analyzed proportionally
+- the context menu only shows the settings while an analysis is open
+- Fix: RGB, HEX and color name now always belong to the same pixel
+- Fix: the edges of large selections are no longer recognized as black
+- Fix: the heuristic color shade only showed a single letter
+- Fix: the disabled context menu no longer reappears after updates
+- removed chroma.js
+
 ### 0.0.8
 
 - added optional context menu and special context menu shortcut to analyze images**
