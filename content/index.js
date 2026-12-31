@@ -95,21 +95,21 @@ function template() {
   class="${classes.join(' ')}"
   style="${styles.join('; ')}"
 >
-  <div class="tooltip" style="--copy-icon:url(${copyIcon})">
+  <div class="tooltip" lang="${I18n.language}" dir="${I18n.dir}" style="--copy-icon:url(${copyIcon})">
     <table>
       <tbody>
         <tr class="underline">
           <td class="shade-cell">
-            <small>Color Shade</small>
-            <h2><strong class="shade-name" dir="auto"></strong></h2>
+            <small>${I18n.t('colorShade')}</small>
+            <h2><strong class="shade-name"></strong></h2>
 
             <small class="opacity-75 alt-shade">
               <span class="alt-shade-name"></span>
             </small>
           </td>
           <td class="name-cell">
-            <small>Color Name</small>
-            <h2 class="color-name"></h2>
+            <small>${I18n.t('colorName')}</small>
+            <h2 class="color-name" dir="auto"></h2>
             
             <small class="opacity-75 quality-box">
               <span class="quality"></span>
@@ -125,21 +125,21 @@ function template() {
         
         <tr class="underline">
           <td class="label nowrap">RGB</td>
-          <td><span class="color-rgb copy-value"></span></td>
-          <td class="has-copy-button"><a href="#" class="copy-button">copy</a></td>
+          <td><span class="color-rgb copy-value" dir="ltr"></span></td>
+          <td class="has-copy-button"><a href="#" class="copy-button">${I18n.t('copy')}</a></td>
         </tr>
         <tr class="underline">
           <td class="label nowrap">HEX</td>
-          <td><span class="color-hex copy-value"></span></td>
+          <td><span class="color-hex copy-value" dir="ltr"></span></td>
           <td class="has-copy-button">
             <a href="#" class="copy-button">
-              copy
+              ${I18n.t('copy')}
             </a>
           </td>
         </tr>
         <tr class="hint">
           <td colspan="3">
-            <small>Click to pin info box</small>
+            <small>${I18n.t('clickToPin')}</small>
           </td>
         </tr>
       </tbody>
@@ -154,19 +154,18 @@ function template() {
 `
 }
 
-const permissionErrorMessage = `  
+const permissionErrorMessage = () => `  
 <div id="colorHelperBrowserExtensionPermissionError">  
-  <div class="error">
-    <h1><strong>color helper: Permission Error</strong></h1>
+  <div class="error" lang="${I18n.language}" dir="${I18n.dir}">
+    <h1><strong>${I18n.t('permissionTitle')}</strong></h1>
     <p>
-      You need to grant the extension permission to "access your data for all websites".
+      ${I18n.t('permissionNeeded')}
     </p>
     <p>
-      Click the extension button once, then confirm the dialog or 
-      go to <code>about:addons</code>, click on "color helper", click on "Permissions" and grant the permission.
+      ${I18n.t('permissionHow').replace('about:addons', '<code>about:addons</code>')}
     </p>
     <p>
-      Sorry for the inconvenience, but this is the only way to get the permission in Firefox.
+      ${I18n.t('permissionSorry')}
     </p>
   </div>
 </div>
@@ -315,26 +314,26 @@ async function showAnalysis(crops) {
 
     const deltaE = color.colors[0].deltaE;
     let matchQuality;
-    if (deltaE === 0) {
-      matchQuality = 'exact match';
+    if (deltaE < 0.005) {
+      matchQuality = 'matchExact';
     }
     else if (deltaE <= 0.5) {
-      matchQuality = 'almost exact match';
+      matchQuality = 'matchAlmostExact';
     }
     else if (deltaE <= 1) {
-      matchQuality = 'very close match';
+      matchQuality = 'matchVeryClose';
     }
     else if (deltaE <= 2) {
-      matchQuality = 'close match';
+      matchQuality = 'matchClose';
     }
     else if (deltaE <= 4) {
-      matchQuality = 'fair match';
+      matchQuality = 'matchFair';
     }
     else if (deltaE <= 5) {
-      matchQuality = 'moderate match';
+      matchQuality = 'matchModerate';
     }
     else {
-      matchQuality = 'poor match';
+      matchQuality = 'matchPoor';
     }
 
     const nativeAltShade = color.colors[0].altShade;
@@ -353,11 +352,11 @@ async function showAnalysis(crops) {
     }
 
     tooltip.querySelector('.alt-shade-name').textContent = altShade;
-    tooltip.querySelector('.shade-name').textContent = ShadeTranslations.translate(shade, settings.shadeLanguage);
+    tooltip.querySelector('.shade-name').textContent = ShadeTranslations.translate(shade, settings.language);
     const colorName = tooltip.querySelector('.color-name');
     colorName.textContent = color.colors[0].alias[0];
     colorName.title = color.colors[0].alias[0];
-    tooltip.querySelector('.quality').textContent = matchQuality;
+    tooltip.querySelector('.quality').textContent = I18n.t(matchQuality);
     tooltip.querySelector('.delta-e').textContent = deltaE.toFixed(2);
     tooltip.querySelector('.color-rgb').textContent = pixel.slice(0, 3).join(',');
     tooltip.querySelector('.color-hex').textContent = rgbToHex(...pixel.slice(0, 3));
@@ -398,9 +397,9 @@ async function showAnalysis(crops) {
     if (cb) {
       e.preventDefault();
       copyToClipboard(cb.closest('tr').querySelector('.copy-value').textContent)
-      cb.textContent = 'copied!';
+      cb.textContent = I18n.t('copied');
       setTimeout(() => {
-        cb.textContent = 'copy';
+        cb.textContent = I18n.t('copy');
       }, 1000);
     }
   });
@@ -564,6 +563,7 @@ async function initialize() {
     return;
   }
   settings = await chrome.storage.sync.get()
+  await I18n.load(settings.language);
 
   let theme = settings.colorTheme;
   if (theme === 'System') {
@@ -669,7 +669,7 @@ async function initialize() {
 function showErrorMessage() {
 
   hideOverlay(true);
-  document.body.insertAdjacentHTML('beforeend', permissionErrorMessage);
+  document.body.insertAdjacentHTML('beforeend', permissionErrorMessage());
 
   document.getElementById('colorHelperBrowserExtensionPermissionError').addEventListener('click', (e) => {
     e.currentTarget.remove();

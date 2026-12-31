@@ -36,7 +36,8 @@
         "node_modules/@mtillmann/colors/dist/data/binaryLookup.extended.bin",
         "node_modules/@mtillmann/colors/dist/data/binaryLookupMaps.extended.json",
         "node_modules/@mtillmann/colors/dist/data/colorMap.extended.json",
-        "node_modules/@mtillmann/colors/dist/data/lookupCube.extended.json"
+        "node_modules/@mtillmann/colors/dist/data/lookupCube.extended.json",
+        "assets/locales/*.json"
       ]
     }
   ],

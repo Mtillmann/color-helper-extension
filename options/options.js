@@ -4,8 +4,6 @@ let DEFAULTSTATE = {
     //this is defined in background/index.js
 };
 
-let CONTEXTMENUITEMS = [];
-
 let currentTab = null;
 
 const STATE = {
@@ -44,7 +42,7 @@ const STATE = {
     useCompatMode: false,
 
     showShadePrefix: true,
-    shadeLanguage: 'en',
+    language: 'en',
 
     highlightOptionsDisabled: false,
 
@@ -66,7 +64,7 @@ function renderPopupButtons() {
         const group = STATE.popupGroups[i];
 
         target.insertAdjacentHTML('beforeend', `
-        <h3>${group.name}</h3>
+        <h3>${I18n.groupLabel(group)}</h3>
         <table class="table table-sm">
         <thead>
           <tr>
@@ -83,7 +81,7 @@ function renderPopupButtons() {
 
         if (group.name === 'Settings') {
             target.insertAdjacentHTML('beforeend', `
-                <p class="small text-muted">If you disable the "Settings" button, you can still access the settings by right-clicking the extension icon and selecting "Options".</p>
+                <p class="small text-muted">${I18n.t('settingsHint')}</p>
             `);
         }
 
@@ -97,7 +95,7 @@ function renderPopupButtons() {
           <div class="form-check">
             <input type="checkbox" class="form-check-input" ${item.show ? 'checked' : ''} data-bind-popup-property="${i},${j}" id="cb-${i}-${j}">
             <label class="form-check-label" for="cb-${i}-${j}">
-                ${item.action ?? group.name}
+                ${I18n.itemLabel(group, item)}
             </label>
           </div>
           
@@ -130,21 +128,38 @@ function renderPopupButtons() {
 
 const browserLanguage = ShadeTranslations.matchLanguage(chrome.i18n.getUILanguage());
 
-function renderShadeLanguages() {
-    const select = document.querySelector('#shadeLanguageSelect');
+function renderLanguages() {
+    const select = document.querySelector('#languageSelect');
     ShadeTranslations.languages
         .map(language => [ShadeTranslations.languageName(language), language])
         .sort(([a], [b]) => a.localeCompare(b))
         .forEach(([name, language]) => select.add(new Option(name, language)));
 
-    const button = document.querySelector('#useBrowserLanguage');
-    if (browserLanguage) {
-        button.textContent = `Use browser language: ${ShadeTranslations.languageName(browserLanguage)}`;
-    }
-    button.addEventListener('click', () => {
-        STATE.shadeLanguage = browserLanguage;
+    document.querySelector('#useBrowserLanguage').addEventListener('click', () => {
+        STATE.language = browserLanguage;
         apply();
     });
+}
+
+/** load the texts of the selected language and render everything that contains texts */
+async function translate() {
+    const language = STATE.language;
+    await I18n.load(language);
+
+    if (language !== STATE.language) {
+        // changed while loading
+        return translate();
+    }
+
+    I18n.applyTo(document);
+    if (browserLanguage) {
+        document.querySelector('#useBrowserLanguage').textContent = I18n.t('useBrowserLanguage', {
+            language: ShadeTranslations.languageName(browserLanguage)
+        });
+    }
+    renderPopupButtons();
+    updateResolution();
+    renderContent();
 }
 
 function updateResolution() {
@@ -158,9 +173,11 @@ function updateResolution() {
     const total = width * height;
     const pixels = Math.min(STATE.maxPixels, total);
 
-    STATE.resolutionPercentFormatted = (pixels / total).toLocaleString('en', { style: 'percent', maximumSignificantDigits: 2 });
-    STATE.resolutionDetails = `${pixels.toLocaleString('en')} of ${total.toLocaleString('en')} pixels `
-        + `(${embedded ? 'screen' : 'viewport'} ${cssWidth} × ${cssHeight} @ ${Math.round(ratio * 100)}% = ${width} × ${height})`;
+    STATE.resolutionPercentFormatted = (pixels / total).toLocaleString(I18n.language, { style: 'percent', maximumSignificantDigits: 2 });
+    // isolated so the numbers keep their order in right-to-left languages
+    const size = `\u2066${cssWidth} × ${cssHeight} @ ${Math.round(ratio * 100)}% = ${width} × ${height}\u2069`;
+    STATE.resolutionDetails = I18n.t('resolutionDetails', { pixels: pixels.toLocaleString(I18n.language), total: total.toLocaleString(I18n.language) })
+        + ` (${I18n.t(embedded ? 'screen' : 'viewport')} ${size})`;
 }
 
 function renderContent() {
@@ -170,7 +187,11 @@ function renderContent() {
 }
 
 function apply() {
-    document.querySelector('#useBrowserLanguage').classList.toggle('d-none', !browserLanguage || STATE.shadeLanguage === browserLanguage);
+    document.querySelector('#useBrowserLanguage').classList.toggle('d-none', !browserLanguage || STATE.language === browserLanguage);
+
+    if (STATE.language !== I18n.language) {
+        translate();
+    }
 
     updateResolution();
     STATE.highlightOptionsDisabled = !STATE.highlightColorShade;
@@ -247,10 +268,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     DEFAULTSTATE = settings.defaultState;
-    CONTEXTMENUITEMS = settings.CONTEXTMENUITEMS;
 
-    renderPopupButtons();
-    renderShadeLanguages();
+    await translate();
+    renderLanguages();
 
     document.addEventListener('click', e => {
 
@@ -342,18 +362,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.target.dataset.target) {
             changeTab(e.target.dataset.target);
         }
-    });
-
-
-    document.querySelector('#showContextMenuCheckbox').addEventListener('change', e => {
-        if (e.target.checked) {
-            for (const item of CONTEXTMENUITEMS) {
-                chrome.contextMenus.create(item)
-            };
-        } else {
-            chrome.contextMenus.removeAll();
-        }
-
     });
 
 });

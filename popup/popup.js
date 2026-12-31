@@ -13,14 +13,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.documentElement.setAttribute('data-bs-theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 
     let groups;
+    let language;
 
     try {
         const settings = await chrome.storage.sync.get();
         groups = settings.popupGroups;
+        language = settings.language;
     } catch (e) {
         groups = defaultPopupGroups;
         console.log('using default groups...');
     }
+
+    await I18n.load(language);
+    I18n.applyTo(document);
 
 
     const commands = [...await chrome.commands.getAll()].reduce((acc, command) => {
@@ -95,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             
                 let span = document.createElement('span');
-                span.textContent = item.action ?? group.name;
+                span.textContent = I18n.itemLabel(group, item);
                 a.insertAdjacentElement('beforeend', span);
             
 

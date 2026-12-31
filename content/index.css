@@ -339,7 +339,7 @@
     }
 
     .name-cell {
-      padding-left: 10px;
+      padding-inline-start: 10px;
     }
 
     .nowrap {
@@ -364,6 +364,7 @@
     /* less prominent than the shade, always a single line */
     .color-name {
       max-width: 180px;
+      width: fit-content;
       margin: 4px 0 2px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -387,7 +388,7 @@
 
     .has-copy-button {
       width: 0;
-      text-align: right;
+      text-align: end;
     }
 
     .copy-button {
