@@ -248,19 +248,38 @@ async function showAnalysis(crops) {
   /*
   await lookup.init(settings.showShadePrefix);
   */
-  const analyzer = new Analyzer(progress => {
+  const analyzer = new Analyzer(shadeLookup, crops, progress => {
     overlay.style.setProperty('--progress', progress);
     return overlay.isConnected;
   });
-  const canvases = await analyzer.analyze(shadeLookup, crops);
 
-  if (!canvases || !overlay.isConnected) {
+  if (!await analyzer.analyze() || !overlay.isConnected) {
     return;
   }
 
-  canvases.forEach(c => {
-    target.insertAdjacentElement('afterbegin', c);
-  });
+  let activeShade = null;
+  function activateShade(shade) {
+    if (shade === activeShade) {
+      return;
+    }
+    activeShade = shade;
+    target.querySelector('.active')?.classList.remove('active');
+
+    if (shade === null || !settings.highlightColorShade) {
+      return;
+    }
+
+    const show = node => {
+      if (!node.isConnected) {
+        target.insertAdjacentElement('afterbegin', node);
+      }
+      // another shade may be active by now in compat mode
+      node.classList.toggle('active', shade === activeShade);
+    };
+
+    const node = analyzer.getShadeNode(shade);
+    node instanceof Promise ? node.then(show) : show(node);
+  }
 
   overlay.classList.remove('loading');
 
@@ -278,9 +297,9 @@ async function showAnalysis(crops) {
     const fullSizeX = Math.min(Math.floor(e.layerX * window.devicePixelRatio), crops.full.width - 1);
     const fullSizeY = Math.min(Math.floor(e.layerY * window.devicePixelRatio), crops.full.height - 1);
 
-    const scaleFactor = crops.scaled.width / crops.full.width;
-    const scaledX = Math.min(Math.floor(fullSizeX * scaleFactor), crops.scaled.width - 1);
-    const scaledY = Math.min(Math.floor(fullSizeY * scaleFactor), crops.scaled.height - 1);
+    // same pixel the mask of the shade uses at this position
+    const scaledX = Math.min(Math.floor((fullSizeX + 0.5) * crops.scaled.width / crops.full.width), crops.scaled.width - 1);
+    const scaledY = Math.min(Math.floor((fullSizeY + 0.5) * crops.scaled.height / crops.full.height), crops.scaled.height - 1);
 
     const pixel = fullContext.getImageData(fullSizeX, fullSizeY, 1, 1).data;
     const scaledPixel = scaledContext.getImageData(scaledX, scaledY, 1, 1).data;
@@ -321,8 +340,7 @@ async function showAnalysis(crops) {
     const color = colorLookup.lookupByRGB(pixel[0], pixel[1], pixel[2], 1);
 
 
-    target.querySelector('.active')?.classList.remove('active');
-    target.querySelector(`[data-shade="${shade}"]`)?.classList.add('active');
+    activateShade(shade);
 
     const deltaE = color.colors[0].deltaE;
     let matchQuality;
@@ -382,7 +400,7 @@ async function showAnalysis(crops) {
       return;
     }
 
-    target.querySelector('.active')?.classList.remove('active');
+    activateShade(null);
     tooltip.classList.remove('visible');
   });
 
