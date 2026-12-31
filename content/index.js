@@ -175,11 +175,11 @@ async function initializeLookups() {
     return true;
   }
 
-  const binaryLookupURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookup.bin")
+  const binaryLookupURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookup.extended.bin")
   const binaryLookupResponse = await fetch(binaryLookupURL);
   const binaryLookup = await binaryLookupResponse.text();
 
-  const binaryLookupMapsURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookupMaps.json");
+  const binaryLookupMapsURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookupMaps.extended.json");
   const binaryLookupMapsResponse = await fetch(binaryLookupMapsURL);
   let binaryLookupMaps = await binaryLookupMapsResponse.json();
 
@@ -191,11 +191,11 @@ async function initializeLookups() {
 
   shadeLookup = new Colors.ShadeLookup(binaryLookup, binaryLookupMaps.byteToShadeOffset)
 
-  const colorMapURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/colorMap.json")
+  const colorMapURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/colorMap.extended.json")
   const colorMapResponse = await fetch(colorMapURL);
   const colorMap = await colorMapResponse.json();
 
-  const lookupCubeURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/lookupCube.json")
+  const lookupCubeURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/lookupCube.extended.json")
   const lookupCubeResponse = await fetch(lookupCubeURL);
   const lookupCube = await lookupCubeResponse.json();
 
@@ -335,20 +335,8 @@ async function showAnalysis(crops) {
       matchQuality = 'poor match';
     }
 
-    let altShade = false;
-    let i = 0;
-    while (!altShade) {
-      if (!color.colors[0].altShade[i]) {
-        break;
-      }
-
-      if (color.colors[0].altShade[i] !== shade) {
-        altShade = color.colors[0].altShade[i];
-        break;
-      }
-
-      i++;
-    }
+    const nativeAltShade = color.colors[0].altShade;
+    const altShade = nativeAltShade !== shade ? nativeAltShade : '';
 
     if (!settings.pauseOnClick) {
       tooltip.querySelector('.hint').style.setProperty('display', 'none');
@@ -362,7 +350,7 @@ async function showAnalysis(crops) {
       tooltip.querySelector('.alt-shade').style.setProperty('display', 'none');
     }
 
-    tooltip.querySelector('.alt-shade-name').textContent = altShade || '';
+    tooltip.querySelector('.alt-shade-name').textContent = altShade;
     tooltip.querySelector('.shade-name').textContent = shade;
     tooltip.querySelector('.color-name').textContent = color.colors[0].alias[0];
     tooltip.querySelector('.quality').textContent = matchQuality;

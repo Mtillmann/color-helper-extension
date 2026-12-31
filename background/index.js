@@ -131,7 +131,6 @@ function inject(tab, options = { type: 'colors', action: 'selection' }) {
         'content/floating-ui.dom-1.6.3.umd.js',
         'content/Analyzer.js',
         'content/index.js',
-        'node_modules/chroma-js/chroma.js',
         'node_modules/@mtillmann/colors/dist/umd/colors.js',
       ], target: { tabId: tab.id }
     })
