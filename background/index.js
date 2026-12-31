@@ -1,3 +1,7 @@
+// firefox loads these via the manifest, see tools/firefoxify.mjs
+if (typeof importScripts === 'function') {
+  importScripts('/assets/shadeTranslations.js', '/assets/i18n.js');
+}
 
 //await chrome.storage.sync.clear()
 
@@ -18,9 +22,13 @@ const defaults = {
   logTimings: false,
   useCompatMode: false,
   showShadePrefix: true,
+  language: ShadeTranslations.matchLanguage(chrome.i18n.getUILanguage()) ?? 'en',
   showMatchQuality: false,
   showAlternativeShade: false,
   showContextMenu: true,
+  // 'menu' or the action to start directly: selection, dom, viewport
+  contextMenuAction: 'menu',
+  iconAction: 'menu',
   popupGroups: [
     {
       name: "Colors & Shades",
@@ -63,24 +71,25 @@ const defaults = {
   ]
 }
 
+// titles are keys of the interface texts
 const CONTEXTMENUITEMS = [
   {
-    title: 'Analyze Image',
+    title: 'analyzeImage',
     id: 'che_analyze_image',
     contexts: ['image']
   },
   {
-    title: 'Analyze Selection',
+    title: 'analyzeSelection',
     id: 'che_analyze_selection',
     contexts: ['all']
   },
   {
-    title: 'Analyze DOM Element',
+    title: 'analyzeDomElement',
     id: 'che_analyze_dom_element',
     contexts: ['all']
   },
   {
-    title: 'Analyze Viewport',
+    title: 'analyzeViewport',
     id: 'che_analyze_viewport',
     contexts: ['all']
   },
@@ -90,7 +99,7 @@ const CONTEXTMENUITEMS = [
     contexts: ['all']
   },
   {
-    title: 'Open Settings',
+    title: 'openSettings',
     id: 'che_settings',
     contexts: ['all']
   }
@@ -102,7 +111,6 @@ chrome.storage.sync.get((store) => {
   Object.assign(config, defaults, JSON.parse(JSON.stringify(store)))
 
   config.defaultState = JSON.parse(JSON.stringify(defaults));
-  config.CONTEXTMENUITEMS = CONTEXTMENUITEMS
 
   chrome.storage.sync.set(config)
 
@@ -130,8 +138,9 @@ function inject(tab, options = { type: 'colors', action: 'selection' }) {
         'content/floating-ui.core-1.6.0.umd.js',
         'content/floating-ui.dom-1.6.3.umd.js',
         'content/Analyzer.js',
+        'assets/shadeTranslations.js',
+        'assets/i18n.js',
         'content/index.js',
-        'node_modules/chroma-js/chroma.js',
         'node_modules/@mtillmann/colors/dist/umd/colors.js',
       ], target: { tabId: tab.id }
     })
@@ -144,11 +153,23 @@ function inject(tab, options = { type: 'colors', action: 'selection' }) {
   }, 100)
 }
 
-chrome.action.onClicked.addListener((tab) => {
+// without a popup the click on the icon triggers action.onClicked
+async function updateIconAction() {
+  const { iconAction } = await chrome.storage.sync.get({ iconAction: defaults.iconAction });
+  await chrome.action.setPopup({ popup: iconAction === 'menu' ? 'popup/index.html' : '' });
+}
+
+// the popup is reset when the browser or the extension restarts
+chrome.runtime.onStartup.addListener(updateIconAction);
+updateIconAction();
+
+chrome.action.onClicked.addListener(async (tab) => {
   if ('geckoProfiler' in chrome) {
     browser.permissions.request({ origins: ['<all_urls>'] })
   }
-  inject(tab)
+
+  const { iconAction } = await chrome.storage.sync.get({ iconAction: defaults.iconAction });
+  inject(tab, { type: 'colors', action: iconAction === 'menu' ? 'selection' : iconAction })
 })
 
 chrome.commands.onCommand.addListener((command) => {
@@ -165,6 +186,10 @@ chrome.runtime.onMessage.addListener((req, sender, res) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tab) => {
       inject(tab[0], req.options)
     });
+  }
+
+  if (req.message === 'analysis-hovered') {
+    showAnalysisMenuItems(!req.hovered);
   }
 
   if (req.message === 'check-permission') {
@@ -191,10 +216,54 @@ chrome.runtime.onMessage.addListener((req, sender, res) => {
 
 
 
-chrome.runtime.onInstalled.addListener(() => {
-  for(const item of CONTEXTMENUITEMS){
-    chrome.contextMenus.create(item)
-  };
+const SINGLE_CONTEXTMENUITEMS = {
+  selection: 'che_analyze_selection',
+  dom: 'che_analyze_dom_element',
+  viewport: 'che_analyze_viewport'
+};
+
+async function buildContextMenu() {
+  const { language, showContextMenu, contextMenuAction } = await chrome.storage.sync.get({
+    language: defaults.language,
+    showContextMenu: defaults.showContextMenu,
+    contextMenuAction: defaults.contextMenuAction
+  });
+  await I18n.load(language);
+  await chrome.contextMenus.removeAll();
+
+  if (showContextMenu) {
+    const items = CONTEXTMENUITEMS.filter(({ id }) => contextMenuAction === 'menu' || id === SINGLE_CONTEXTMENUITEMS[contextMenuAction]);
+    for (const item of items) {
+      chrome.contextMenus.create(item.title ? { ...item, title: I18n.t(item.title) } : item);
+    }
+  }
+}
+
+// one after another, otherwise the items could be created twice
+let contextMenuQueue = Promise.resolve();
+function updateContextMenu() {
+  contextMenuQueue = contextMenuQueue.then(buildContextMenu).catch(console.error);
+}
+
+chrome.runtime.onInstalled.addListener(updateContextMenu);
+
+// while an analysis is open only the settings remain in the context menu
+function showAnalysisMenuItems(visible) {
+  for (const { id } of CONTEXTMENUITEMS) {
+    if (id !== 'che_settings') {
+      // fails when the context menu is disabled, which is fine
+      chrome.contextMenus.update(id, { visible }, () => void chrome.runtime.lastError);
+    }
+  }
+}
+
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.iconAction) {
+    updateIconAction();
+  }
+  if (changes.language || changes.showContextMenu || changes.contextMenuAction) {
+    updateContextMenu();
+  }
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

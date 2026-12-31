@@ -24,6 +24,8 @@ const $FloatingUIDOM = window?.FloatingUIDOM ?? globalThis?.FloatingUIDOM;
 const copyIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAA7DAAAOwwHHb6hkAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAIFJREFUSIntlWEKgCAMRp9dIzpQHcST7x7rT0EMyY2av/xABJ174xvMoqpkaknN7gAcgADqWALsNkHpWCTAGihYgC0CuC+LI3kzdngPbj/TAL9rAiZgAvoAuXbPNH3GuwG19eilmGoP7TSNTE+Xhvcg4rlr8lpAxHOXej/aZ6X34AQO5Tvj/Jzy8QAAAABJRU5ErkJggg==';
 
 //const lookup = new Lookup();
+const MIN_PIXELS = 20000;
+
 let shadeLookup;
 let colorLookup;
 
@@ -93,12 +95,12 @@ function template() {
   class="${classes.join(' ')}"
   style="${styles.join('; ')}"
 >
-  <div class="tooltip" style="--copy-icon:url(${copyIcon})">
+  <div class="tooltip" lang="${I18n.language}" dir="${I18n.dir}" style="--copy-icon:url(${copyIcon})">
     <table>
       <tbody>
         <tr class="underline">
           <td class="shade-cell">
-            <small>Color Shade</small>
+            <small>${I18n.t('colorShade')}</small>
             <h2><strong class="shade-name"></strong></h2>
 
             <small class="opacity-75 alt-shade">
@@ -106,8 +108,8 @@ function template() {
             </small>
           </td>
           <td class="name-cell">
-            <small>Color Name</small>
-            <h2 class="color-name"></h2>
+            <small>${I18n.t('colorName')}</small>
+            <h2 class="color-name" dir="auto"></h2>
             
             <small class="opacity-75 quality-box">
               <span class="quality"></span>
@@ -123,21 +125,21 @@ function template() {
         
         <tr class="underline">
           <td class="label nowrap">RGB</td>
-          <td><span class="color-rgb copy-value"></span></td>
-          <td class="has-copy-button"><a href="#" class="copy-button">copy</a></td>
+          <td><span class="color-rgb copy-value" dir="ltr"></span></td>
+          <td class="has-copy-button"><a href="#" class="copy-button">${I18n.t('copy')}</a></td>
         </tr>
         <tr class="underline">
           <td class="label nowrap">HEX</td>
-          <td><span class="color-hex copy-value"></span></td>
+          <td><span class="color-hex copy-value" dir="ltr"></span></td>
           <td class="has-copy-button">
             <a href="#" class="copy-button">
-              copy
+              ${I18n.t('copy')}
             </a>
           </td>
         </tr>
         <tr class="hint">
           <td colspan="3">
-            <small>Click to pin info box</small>
+            <small>${I18n.t('clickToPin')}</small>
           </td>
         </tr>
       </tbody>
@@ -146,25 +148,25 @@ function template() {
   </div>
 
   <div class="loading-spinner">
+    <div class="progress"></div>
   </div>
   <div class="target"></div>
 </div>
 `
 }
 
-const permissionErrorMessage = `  
+const permissionErrorMessage = () => `  
 <div id="colorHelperBrowserExtensionPermissionError">  
-  <div class="error">
-    <h1><strong>color helper: Permission Error</strong></h1>
+  <div class="error" lang="${I18n.language}" dir="${I18n.dir}">
+    <h1><strong>${I18n.t('permissionTitle')}</strong></h1>
     <p>
-      You need to grant the extension permission to "access your data for all websites".
+      ${I18n.t('permissionNeeded')}
     </p>
     <p>
-      Click the extension button once, then confirm the dialog or 
-      go to <code>about:addons</code>, click on "color helper", click on "Permissions" and grant the permission.
+      ${I18n.t('permissionHow').replace('about:addons', '<code>about:addons</code>')}
     </p>
     <p>
-      Sorry for the inconvenience, but this is the only way to get the permission in Firefox.
+      ${I18n.t('permissionSorry')}
     </p>
   </div>
 </div>
@@ -175,11 +177,11 @@ async function initializeLookups() {
     return true;
   }
 
-  const binaryLookupURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookup.bin")
+  const binaryLookupURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookup.extended.bin")
   const binaryLookupResponse = await fetch(binaryLookupURL);
   const binaryLookup = await binaryLookupResponse.text();
 
-  const binaryLookupMapsURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookupMaps.json");
+  const binaryLookupMapsURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/binaryLookupMaps.extended.json");
   const binaryLookupMapsResponse = await fetch(binaryLookupMapsURL);
   let binaryLookupMaps = await binaryLookupMapsResponse.json();
 
@@ -191,11 +193,11 @@ async function initializeLookups() {
 
   shadeLookup = new Colors.ShadeLookup(binaryLookup, binaryLookupMaps.byteToShadeOffset)
 
-  const colorMapURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/colorMap.json")
+  const colorMapURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/colorMap.extended.json")
   const colorMapResponse = await fetch(colorMapURL);
   const colorMap = await colorMapResponse.json();
 
-  const lookupCubeURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/lookupCube.json")
+  const lookupCubeURL = chrome.runtime.getURL("node_modules/@mtillmann/colors/dist/data/lookupCube.extended.json")
   const lookupCubeResponse = await fetch(lookupCubeURL);
   const lookupCube = await lookupCubeResponse.json();
 
@@ -220,6 +222,10 @@ async function showAnalysis(crops) {
 
   const overlay = document.getElementById('colorHelperBrowserExtensionInspectionOverlay');
 
+  reportAnalysisHovered(true);
+  overlay.addEventListener('mouseenter', () => reportAnalysisHovered(true));
+  overlay.addEventListener('mouseleave', () => reportAnalysisHovered(false));
+
   const target = overlay.querySelector('.target');
 
   if (settings.useCompatMode) {
@@ -242,12 +248,38 @@ async function showAnalysis(crops) {
   /*
   await lookup.init(settings.showShadePrefix);
   */
-  const analyzer = new Analyzer()
-  const canvases = await analyzer.analyze(shadeLookup, crops);
-
-  canvases.forEach(c => {
-    target.insertAdjacentElement('afterbegin', c);
+  const analyzer = new Analyzer(shadeLookup, crops, progress => {
+    overlay.style.setProperty('--progress', progress);
+    return overlay.isConnected;
   });
+
+  if (!await analyzer.analyze() || !overlay.isConnected) {
+    return;
+  }
+
+  let activeShade = null;
+  function activateShade(shade) {
+    if (shade === activeShade) {
+      return;
+    }
+    activeShade = shade;
+    target.querySelector('.active')?.classList.remove('active');
+
+    if (shade === null || !settings.highlightColorShade) {
+      return;
+    }
+
+    const show = node => {
+      if (!node.isConnected) {
+        target.insertAdjacentElement('afterbegin', node);
+      }
+      // another shade may be active by now in compat mode
+      node.classList.toggle('active', shade === activeShade);
+    };
+
+    const node = analyzer.getShadeNode(shade);
+    node instanceof Promise ? node.then(show) : show(node);
+  }
 
   overlay.classList.remove('loading');
 
@@ -262,12 +294,12 @@ async function showAnalysis(crops) {
       return;
     }
 
-    const fullSizeX = e.layerX * window.devicePixelRatio;
-    const fullSizeY = e.layerY * window.devicePixelRatio;
+    const fullSizeX = Math.min(Math.floor(e.layerX * window.devicePixelRatio), crops.full.width - 1);
+    const fullSizeY = Math.min(Math.floor(e.layerY * window.devicePixelRatio), crops.full.height - 1);
 
-    const scaleFactor = crops.scaled.width / crops.full.width;
-    const scaledX = Math.round(fullSizeX * scaleFactor);
-    const scaledY = Math.round(fullSizeY * scaleFactor);
+    // same pixel the mask of the shade uses at this position
+    const scaledX = Math.min(Math.floor((fullSizeX + 0.5) * crops.scaled.width / crops.full.width), crops.scaled.width - 1);
+    const scaledY = Math.min(Math.floor((fullSizeY + 0.5) * crops.scaled.height / crops.full.height), crops.scaled.height - 1);
 
     const pixel = fullContext.getImageData(fullSizeX, fullSizeY, 1, 1).data;
     const scaledPixel = scaledContext.getImageData(scaledX, scaledY, 1, 1).data;
@@ -308,47 +340,34 @@ async function showAnalysis(crops) {
     const color = colorLookup.lookupByRGB(pixel[0], pixel[1], pixel[2], 1);
 
 
-    target.querySelector('.active')?.classList.remove('active');
-    target.querySelector(`[data-shade="${shade}"]`)?.classList.add('active');
+    activateShade(shade);
 
     const deltaE = color.colors[0].deltaE;
     let matchQuality;
-    if (deltaE === 0) {
-      matchQuality = 'exact match';
+    if (deltaE < 0.005) {
+      matchQuality = 'matchExact';
     }
     else if (deltaE <= 0.5) {
-      matchQuality = 'almost exact match';
+      matchQuality = 'matchAlmostExact';
     }
     else if (deltaE <= 1) {
-      matchQuality = 'very close match';
+      matchQuality = 'matchVeryClose';
     }
     else if (deltaE <= 2) {
-      matchQuality = 'close match';
+      matchQuality = 'matchClose';
     }
     else if (deltaE <= 4) {
-      matchQuality = 'fair match';
+      matchQuality = 'matchFair';
     }
     else if (deltaE <= 5) {
-      matchQuality = 'moderate match';
+      matchQuality = 'matchModerate';
     }
     else {
-      matchQuality = 'poor match';
+      matchQuality = 'matchPoor';
     }
 
-    let altShade = false;
-    let i = 0;
-    while (!altShade) {
-      if (!color.colors[0].altShade[i]) {
-        break;
-      }
-
-      if (color.colors[0].altShade[i] !== shade) {
-        altShade = color.colors[0].altShade[i];
-        break;
-      }
-
-      i++;
-    }
+    const nativeAltShade = color.colors[0].altShade;
+    const altShade = nativeAltShade !== shade ? nativeAltShade : '';
 
     if (!settings.pauseOnClick) {
       tooltip.querySelector('.hint').style.setProperty('display', 'none');
@@ -362,13 +381,15 @@ async function showAnalysis(crops) {
       tooltip.querySelector('.alt-shade').style.setProperty('display', 'none');
     }
 
-    tooltip.querySelector('.alt-shade-name').textContent = altShade || '';
-    tooltip.querySelector('.shade-name').textContent = shade;
-    tooltip.querySelector('.color-name').textContent = color.colors[0].alias[0];
-    tooltip.querySelector('.quality').textContent = matchQuality;
+    tooltip.querySelector('.alt-shade-name').textContent = altShade;
+    tooltip.querySelector('.shade-name').textContent = ShadeTranslations.translate(shade, settings.language);
+    const colorName = tooltip.querySelector('.color-name');
+    colorName.textContent = color.colors[0].alias[0];
+    colorName.title = color.colors[0].alias[0];
+    tooltip.querySelector('.quality').textContent = I18n.t(matchQuality);
     tooltip.querySelector('.delta-e').textContent = deltaE.toFixed(2);
-    tooltip.querySelector('.color-rgb').textContent = scaledPixel.slice(0, 3).join(',');
-    tooltip.querySelector('.color-hex').textContent = rgbToHex(...scaledPixel.slice(0, 3));
+    tooltip.querySelector('.color-rgb').textContent = pixel.slice(0, 3).join(',');
+    tooltip.querySelector('.color-hex').textContent = rgbToHex(...pixel.slice(0, 3));
 
   });
 
@@ -379,7 +400,7 @@ async function showAnalysis(crops) {
       return;
     }
 
-    target.querySelector('.active')?.classList.remove('active');
+    activateShade(null);
     tooltip.classList.remove('visible');
   });
 
@@ -406,9 +427,9 @@ async function showAnalysis(crops) {
     if (cb) {
       e.preventDefault();
       copyToClipboard(cb.closest('tr').querySelector('.copy-value').textContent)
-      cb.textContent = 'copied!';
+      cb.textContent = I18n.t('copied');
       setTimeout(() => {
-        cb.textContent = 'copy';
+        cb.textContent = I18n.t('copy');
       }, 1000);
     }
   });
@@ -460,14 +481,19 @@ async function getSelectedPixels() {
   const rawImage = new Image();
   await new Promise(r => rawImage.onload = r, rawImage.setAttribute('src', screenshot.image));
 
-  const pixelsToProcess = parseInt(settings.maxPixels);
+  // maxPixels applies to the whole viewport, selections get their proportional share.
+  // Small selections keep a minimum so they don't get too coarse
+  const maxPixels = parseInt(settings.maxPixels);
+  const viewportPixels = window.innerWidth * window.innerHeight * window.devicePixelRatio ** 2;
+  const share = Math.min(1, (width * height) / viewportPixels);
+  const pixelsToProcess = Math.max(maxPixels * share, Math.min(maxPixels, MIN_PIXELS));
 
   let scaledWidth = width;
   let scaledHeight = height;
 
   if (width * height > pixelsToProcess) {
-    scaledWidth = Math.round(Math.sqrt((pixelsToProcess * width) / height));
-    scaledHeight = Math.round(Math.sqrt((pixelsToProcess * height) / width));
+    scaledWidth = Math.max(1, Math.round(Math.sqrt((pixelsToProcess * width) / height)));
+    scaledHeight = Math.max(1, Math.round(Math.sqrt((pixelsToProcess * height) / width)));
   }
 
   canvasToProcess.setAttribute('width', scaledWidth);
@@ -498,7 +524,20 @@ function resetOverlayNode() {
 }
 
 function removeAnalyzer() {
-  document.getElementById('colorHelperBrowserExtensionInspectionOverlay')?.remove();
+  const overlay = document.getElementById('colorHelperBrowserExtensionInspectionOverlay');
+  if (overlay) {
+    overlay.remove();
+    reportAnalysisHovered(false);
+  }
+}
+
+// lets the background hide the analyze options in the context menu, which is shared by all tabs.
+// It has to be up to date before the right click, hence the hover instead of the contextmenu event
+function reportAnalysisHovered(hovered) {
+  // no id: the extension was reloaded, this is a leftover content script
+  if (chrome.runtime?.id) {
+    chrome.runtime.sendMessage({ message: 'analysis-hovered', hovered }).catch(() => { });
+  }
 }
 
 function captureFullScreen() {
@@ -567,6 +606,7 @@ async function initialize() {
     return;
   }
   settings = await chrome.storage.sync.get()
+  await I18n.load(settings.language);
 
   let theme = settings.colorTheme;
   if (theme === 'System') {
@@ -595,6 +635,14 @@ async function initialize() {
   });
 
   selectionOverlay.addEventListener('mouseup', captureSelection);
+
+  // switching tabs, navigating or closing the tab
+  document.addEventListener('visibilitychange', () => {
+    if (document.getElementById('colorHelperBrowserExtensionInspectionOverlay')) {
+      reportAnalysisHovered(document.visibilityState === 'visible');
+    }
+  });
+  window.addEventListener('pagehide', removeAnalyzer);
 
   selectionOverlay.addEventListener('mousemove', (e) => {
     if (ANALYZE_OPTIONS.action === 'dom') {
@@ -672,7 +720,7 @@ async function initialize() {
 function showErrorMessage() {
 
   hideOverlay(true);
-  document.body.insertAdjacentHTML('beforeend', permissionErrorMessage);
+  document.body.insertAdjacentHTML('beforeend', permissionErrorMessage());
 
   document.getElementById('colorHelperBrowserExtensionPermissionError').addEventListener('click', (e) => {
     e.currentTarget.remove();

@@ -8,7 +8,7 @@ manifest.browser_specific_settings = {
     }
 };
 
-manifest.background.scripts = ['background/index.js'];
+manifest.background.scripts = ['assets/shadeTranslations.js', 'assets/i18n.js', 'background/index.js'];
 manifest.host_permissions = ['<all_urls>'];
 manifest.options_ui = {page : manifest.options_page};
 
