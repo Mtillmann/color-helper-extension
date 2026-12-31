@@ -2,8 +2,8 @@ class Analyzer {
 
     // share of the progress bar for each step, roughly matching their duration
     static STEPS = {
-        shades: [0, 0.1],
-        canvases: [0.1, 1]
+        shades: [0, 0.5],
+        canvases: [0.5, 1]
     };
 
     /**
@@ -55,37 +55,43 @@ class Analyzer {
         return extractedShades;
     }
 
+    /**
+     * Each shade gets a mask in the scaled size. The mask is enlarged without smoothing
+     * and the full size image is drawn into it, so there are only two draw calls per shade
+     */
     async buildShadeCanvases(shades, crops){
         LOG_TIMINGS && console.time('COLORHELPER::Analyzer::create canvases');
-        let canvases = [];
-        const sourceScale = crops.full.width / crops.scaled.width;
+        const canvases = [];
 
-        const w = Math.ceil(sourceScale);
-        const h = w;
+        const mask = document.createElement('canvas');
+        mask.width = crops.scaled.width;
+        mask.height = crops.scaled.height;
+        const maskContext = mask.getContext('2d');
 
-        const l = crops.scaled.width * crops.scaled.height;
-        let i = 0;
+        const names = Object.keys(shades);
+        for (let i = 0; i < names.length; i++) {
+            if (!await this.pause(Analyzer.STEPS.canvases, i / names.length)) {
+                return null;
+            }
 
-        for (let shade in shades) {
+            const maskData = maskContext.createImageData(mask.width, mask.height);
+            for (const p of shades[names[i]]) {
+                maskData.data[p * 4 + 3] = 255;
+            }
+            maskContext.putImageData(maskData, 0, 0);
 
             const c = document.createElement('canvas');
-            c.dataset.shade = shade;
+            c.dataset.shade = names[i];
             c.classList.add('shade');
-            const context = c.getContext('2d');
-
             c.width = crops.full.width;
             c.height = crops.full.height;
 
-            for (let p of shades[shade]) {
-                if (i % 500 === 0 && !await this.pause(Analyzer.STEPS.canvases, i / l)) {
-                    return null;
-                }
-                i++;
+            const context = c.getContext('2d');
+            context.imageSmoothingEnabled = false;
+            context.drawImage(mask, 0, 0, c.width, c.height);
+            context.globalCompositeOperation = 'source-in';
+            context.drawImage(crops.full, 0, 0);
 
-                const x = Math.ceil((p % crops.scaled.width) * sourceScale)
-                const y = Math.ceil((~~(p / crops.scaled.width)) * sourceScale)
-                context.drawImage(crops.full, x, y, w, h, x, y, w, h);
-            }
             canvases.push(c);
         }
         LOG_TIMINGS && console.timeEnd('COLORHELPER::Analyzer::create canvases');
