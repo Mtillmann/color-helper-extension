@@ -148,6 +148,7 @@ function template() {
   </div>
 
   <div class="loading-spinner">
+    <div class="progress"></div>
   </div>
   <div class="target"></div>
 </div>
@@ -247,8 +248,15 @@ async function showAnalysis(crops) {
   /*
   await lookup.init(settings.showShadePrefix);
   */
-  const analyzer = new Analyzer()
+  const analyzer = new Analyzer(progress => {
+    overlay.style.setProperty('--progress', progress);
+    return overlay.isConnected;
+  });
   const canvases = await analyzer.analyze(shadeLookup, crops);
+
+  if (!canvases || !overlay.isConnected) {
+    return;
+  }
 
   canvases.forEach(c => {
     target.insertAdjacentElement('afterbegin', c);
